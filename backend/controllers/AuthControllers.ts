@@ -2,6 +2,8 @@ import {Request, Response} from 'express'
 import User from '../models/user.js';
 import bcrypt from 'bcrypt';
 
+const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 const validateStrongPassword = (password: string) => {
   const errors: string[] = [];
 
@@ -24,7 +26,15 @@ const validateStrongPassword = (password: string) => {
 // Controllers for User Registration
 export const registerUser = async (req: Request, res: Response)=>{
     try{
-        const {name, email, password} = req.body;
+        const {name, email, password} = req.body ?? {};
+
+        if (!name || !email || !password) {
+            return res.status(400).json({ message: 'Name, email, and password are required' });
+        }
+
+        if (!emailRegex.test(email)) {
+            return res.status(400).json({ message: 'Please enter a valid email address' });
+        }
 
         // Find user by email
         const user = await User.findOne({email});
@@ -46,7 +56,7 @@ export const registerUser = async (req: Request, res: Response)=>{
 
         //setting user data in session
         req.session.isLoggedIn = true;
-        req.session.userId = newUser._id;
+        req.session.userId = newUser._id.toString();
 
         return res.json({
             message:'Account created successfully',
@@ -65,9 +75,12 @@ export const registerUser = async (req: Request, res: Response)=>{
 //Controllers for User Login
 export const loginUser = async (req: Request, res: Response)=>{
     try{
-        const { email, password} = req.body;
+        const { email, password} = req.body ?? {};
 
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!email || !password) {
+            return res.status(400).json({ message: "Email and password are required" });
+        }
+
         if (!emailRegex.test(email)) {
             return res.status(400).json({ message: "Please enter a valid email address" });
         }
